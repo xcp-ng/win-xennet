@@ -66,6 +66,7 @@ struct _XENNET_RECEIVER {
 
 typedef struct _NET_BUFFER_LIST_RESERVED {
     PVOID   Cookie;
+    // Host order
     USHORT  EtherType;
 } NET_BUFFER_LIST_RESERVED, *PNET_BUFFER_LIST_RESERVED;
 
@@ -169,9 +170,9 @@ __ReceiverAllocateNetBufferList(
             Buffer = MmGetSystemAddressForMdlSafe(Mdl, NormalPagePriority | MdlMappingNoExecute);
             if (Buffer != NULL) {
                 EthernetHeader = (PETHERNET_HEADER)(Buffer + Offset + Info->EthernetHeader.Offset);
-                EtherType = ETHERNET_HEADER_IS_TAGGED(EthernetHeader) ?
-                            EthernetHeader->Tagged.TypeOrLength :
-                            EthernetHeader->Untagged.TypeOrLength;
+                EtherType = NTOHS(ETHERNET_HEADER_IS_TAGGED(EthernetHeader) ?
+                                  EthernetHeader->Tagged.TypeOrLength :
+                                  EthernetHeader->Untagged.TypeOrLength);
                 if (EtherType <= ETHERNET_MTU)
                     EtherType = 0;
             }
