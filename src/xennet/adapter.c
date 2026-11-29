@@ -605,14 +605,11 @@ AdapterGetOffloadEncapsulation(
 
     if (Adapter->Properties.need_csum_value)
         RxOptions->NeedChecksumValue = 1;
+    // Large packets are indicated whole, as RSC coalesced segments
     if (Adapter->Properties.rscv4)
         RxOptions->OffloadIpVersion4LargePacket = 1;
-    if (Adapter->Properties.rscv4)
-        RxOptions->NeedLargePacketSplit = 1;
     if (Adapter->Properties.rscv6)
         RxOptions->OffloadIpVersion6LargePacket = 1;
-    if (Adapter->Properties.rscv6)
-        RxOptions->NeedLargePacketSplit = 1;
     if (Adapter->Properties.ipv4_csum & 2)
         RxOptions->OffloadIpVersion4HeaderChecksum = 1;
     if (Adapter->Properties.tcpv4_csum & 2)
@@ -3210,15 +3207,12 @@ AdapterSetOffloadAttributes(
     if (Adapter->Properties.need_csum_value)
         RxOptions->NeedChecksumValue = 1;
 
-    if (Adapter->Properties.rscv4) {
+    // Large packets are indicated whole, as RSC coalesced segments
+    if (Adapter->Properties.rscv4)
         RxOptions->OffloadIpVersion4LargePacket = 1;
-        RxOptions->NeedLargePacketSplit = 1;
-    }
 
-    if (Adapter->Properties.rscv6) {
+    if (Adapter->Properties.rscv6)
         RxOptions->OffloadIpVersion6LargePacket = 1;
-        RxOptions->NeedLargePacketSplit = 1;
-    }
 
     XENVIF_VIF(ReceiverSetOffloadOptions,
                &Adapter->VifInterface,
