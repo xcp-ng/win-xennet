@@ -157,19 +157,19 @@ HKR, Ndi\params\*LSOV2IPv6,                       Optional,   0, "0"
 HKR, Ndi\params\*LSOV2IPv6\enum,                  "0",        0, %Disabled%
 HKR, Ndi\params\*LSOV2IPv6\enum,                  "1",        0, %Enabled%
 
-HKR, Ndi\params\LROIPv4,                          ParamDesc,  0, %LROIPv4%
-HKR, Ndi\params\LROIPv4,                          Type,       0, "enum"
-HKR, Ndi\params\LROIPv4,                          Default,    0, "1"
-HKR, Ndi\params\LROIPv4,                          Optional,   0, "0"
-HKR, Ndi\params\LROIPv4\enum,                     "0",        0, %Disabled%
-HKR, Ndi\params\LROIPv4\enum,                     "1",        0, %Enabled%
+HKR, Ndi\params\*RscIPv4,                         ParamDesc,  0, %RscIPv4%
+HKR, Ndi\params\*RscIPv4,                         Type,       0, "enum"
+HKR, Ndi\params\*RscIPv4,                         Default,    0, "1"
+HKR, Ndi\params\*RscIPv4,                         Optional,   0, "0"
+HKR, Ndi\params\*RscIPv4\enum,                    "0",        0, %Disabled%
+HKR, Ndi\params\*RscIPv4\enum,                    "1",        0, %Enabled%
 
-HKR, Ndi\params\LROIPv6,                          ParamDesc,  0, %LROIPv6%
-HKR, Ndi\params\LROIPv6,                          Type,       0, "enum"
-HKR, Ndi\params\LROIPv6,                          Default,    0, "1"
-HKR, Ndi\params\LROIPv6,                          Optional,   0, "0"
-HKR, Ndi\params\LROIPv6\enum,                     "0",        0, %Disabled%
-HKR, Ndi\params\LROIPv6\enum,                     "1",        0, %Enabled%
+HKR, Ndi\params\*RscIPv6,                         ParamDesc,  0, %RscIPv6%
+HKR, Ndi\params\*RscIPv6,                         Type,       0, "enum"
+HKR, Ndi\params\*RscIPv6,                         Default,    0, "1"
+HKR, Ndi\params\*RscIPv6,                         Optional,   0, "0"
+HKR, Ndi\params\*RscIPv6\enum,                    "0",        0, %Disabled%
+HKR, Ndi\params\*RscIPv6\enum,                    "1",        0, %Enabled%
 
 HKR, Ndi\params\*RSS,                             ParamDesc,  0, %RSS%
 HKR, Ndi\params\*RSS,                             Type,       0, "enum"
@@ -241,8 +241,8 @@ UDPChecksumOffloadIPv6="UDP Checksum Offload (IPv6)"
 NeedChecksumValue="Correct TCP/UDP Checksum Value"
 LSOV2IPv4="Large Send Offload V2 (IPv4)"
 LSOV2IPv6="Large Send Offload V2 (IPv6)"
-LROIPv4="Large Receive Offload (IPv4)"
-LROIPv6="Large Receive Offload (IPv6)"
+RscIPv4="Recv Segment Coalescing (IPv4)"
+RscIPv6="Recv Segment Coalescing (IPv6)"
 RSS="Receive Side Scaling"
 NumRSSQueues="Maximum Number of RSS Queues"
 HeaderDataSplit="Header Data Split"

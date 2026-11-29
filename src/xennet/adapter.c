@@ -59,8 +59,8 @@ typedef struct _PROPERTIES {
     int need_csum_value;
     int lsov4;
     int lsov6;
-    int lrov4;
-    int lrov6;
+    int rscv4;
+    int rscv6;
     int rss;
     int numrssqueues;
     int nblbatchmax;
@@ -589,13 +589,13 @@ AdapterGetOffloadEncapsulation(
 
     if (Adapter->Properties.need_csum_value)
         RxOptions->NeedChecksumValue = 1;
-    if (Adapter->Properties.lrov4)
+    if (Adapter->Properties.rscv4)
         RxOptions->OffloadIpVersion4LargePacket = 1;
-    if (Adapter->Properties.lrov4)
+    if (Adapter->Properties.rscv4)
         RxOptions->NeedLargePacketSplit = 1;
-    if (Adapter->Properties.lrov6)
+    if (Adapter->Properties.rscv6)
         RxOptions->OffloadIpVersion6LargePacket = 1;
-    if (Adapter->Properties.lrov6)
+    if (Adapter->Properties.rscv6)
         RxOptions->NeedLargePacketSplit = 1;
     if (Adapter->Properties.ipv4_csum & 2)
         RxOptions->OffloadIpVersion4HeaderChecksum = 1;
@@ -2947,8 +2947,8 @@ AdapterGetAdvancedSettings(
     READ_PROPERTY(Adapter->Properties.udpv6_csum, L"*UDPChecksumOffloadIPv6", 3, Handle);
     READ_PROPERTY(Adapter->Properties.lsov4, L"*LSOv2IPv4", 1, Handle);
     READ_PROPERTY(Adapter->Properties.lsov6, L"*LSOv2IPv6", 1, Handle);
-    READ_PROPERTY(Adapter->Properties.lrov4, L"LROIPv4", 1, Handle);
-    READ_PROPERTY(Adapter->Properties.lrov6, L"LROIPv6", 1, Handle);
+    READ_PROPERTY(Adapter->Properties.rscv4, L"*RscIPv4", 1, Handle);
+    READ_PROPERTY(Adapter->Properties.rscv6, L"*RscIPv6", 1, Handle);
     READ_PROPERTY(Adapter->Properties.need_csum_value, L"NeedChecksumValue", 1, Handle);
     READ_PROPERTY(Adapter->Properties.rss, L"*RSS", 1, Handle);
     READ_PROPERTY(Adapter->Properties.numrssqueues, L"*NumRSSQueues", 8, Handle);
@@ -3159,12 +3159,12 @@ AdapterSetOffloadAttributes(
     if (Adapter->Properties.need_csum_value)
         RxOptions->NeedChecksumValue = 1;
 
-    if (Adapter->Properties.lrov4) {
+    if (Adapter->Properties.rscv4) {
         RxOptions->OffloadIpVersion4LargePacket = 1;
         RxOptions->NeedLargePacketSplit = 1;
     }
 
-    if (Adapter->Properties.lrov6) {
+    if (Adapter->Properties.rscv6) {
         RxOptions->OffloadIpVersion6LargePacket = 1;
         RxOptions->NeedLargePacketSplit = 1;
     }
