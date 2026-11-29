@@ -140,6 +140,8 @@ __ReceiverAllocateNetBufferList(
         NET_BUFFER_LIST_INFO(NetBufferList, Ieee8021QNetBufferListInfo) = NULL;
         NET_BUFFER_LIST_INFO(NetBufferList, NetBufferListHashInfo) = NULL;
         NET_BUFFER_LIST_INFO(NetBufferList, NetBufferListHashValue) = NULL;
+        NET_BUFFER_LIST_INFO(NetBufferList, TcpRecvSegCoalesceInfo) = NULL;
+        NET_BUFFER_LIST_INFO(NetBufferList, RscTcpTimestampDelta) = NULL;
 
         NetBuffer = NET_BUFFER_LIST_FIRST_NB(NetBufferList);
         NET_BUFFER_FIRST_MDL(NetBuffer) = Mdl;
@@ -262,8 +264,6 @@ __ReceiverReceivePacket(
     PNET_BUFFER_LIST                            NetBufferList;
     NDIS_TCP_IP_CHECKSUM_NET_BUFFER_LIST_INFO   csumInfo;
 
-    UNREFERENCED_PARAMETER(MaximumSegmentSize);
-
     NetBufferList = __ReceiverAllocateNetBufferList(Receiver,
                                                     Mdl,
                                                     Offset,
@@ -285,6 +285,40 @@ __ReceiverReceivePacket(
 
     csumInfo.Receive.UdpChecksumSucceeded = Flags.UdpChecksumSucceeded;
     csumInfo.Receive.UdpChecksumFailed = Flags.UdpChecksumFailed;
+
+    if (MaximumSegmentSize != 0 &&
+        Info->TcpHeader.Length != 0 &&
+        Length > Info->Length) {
+        // This is a TCP RSC packet, so indicate correspondingly.
+        ULONG                       PayloadLength;
+        ULONG                       SegmentCount;
+
+        PayloadLength = Length - Info->Length;
+        SegmentCount = (PayloadLength + MaximumSegmentSize - 1) / MaximumSegmentSize;
+
+        if (SegmentCount > 1) {
+            PNET_BUFFER_LIST_RESERVED   ListReserved;
+
+            // All segments of a GSO packet carry the same timestamp so
+            // RscTcpTimestampDelta==0.
+            NET_BUFFER_LIST_COALESCED_SEG_COUNT(NetBufferList) = (USHORT)SegmentCount;
+            NET_BUFFER_LIST_DUP_ACK_COUNT(NetBufferList) = 0;
+
+            // See "Indicating Coalesced Segments":
+            // https://learn.microsoft.com/en-us/windows-hardware/drivers/network/indicating-coalesced-segments
+
+            ListReserved = (PNET_BUFFER_LIST_RESERVED)NET_BUFFER_LIST_MINIPORT_RESERVED(NetBufferList);
+            if (ListReserved->EtherType == ETHERTYPE_IPV4) {
+                csumInfo.Receive.IpChecksumSucceeded = 1;
+                csumInfo.Receive.IpChecksumFailed = 0;
+            }
+
+            csumInfo.Receive.TcpChecksumSucceeded = 1;
+            csumInfo.Receive.TcpChecksumFailed = 0;
+            if (!Receiver->OffloadOptions.NeedChecksumValue)
+                csumInfo.Receive.TcpChecksumValueInvalid = 1;
+        }
+    }
 
     NET_BUFFER_LIST_INFO(NetBufferList, TcpIpChecksumNetBufferListInfo) = (PVOID)(ULONG_PTR)csumInfo.Value;
 
