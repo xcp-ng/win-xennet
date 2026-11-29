@@ -79,6 +79,12 @@ ReceiverOffloadOptions(
     );
 
 extern VOID
+ReceiverQueryRscStatistics(
+    _In_ PXENNET_RECEIVER           Receiver,
+    _Out_ PNDIS_RSC_STATISTICS_INFO Statistics
+    );
+
+extern VOID
 ReceiverEnable(
     _In_ PXENNET_RECEIVER   Receiver
     );
