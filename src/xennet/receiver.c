@@ -140,6 +140,8 @@ __ReceiverAllocateNetBufferList(
         NET_BUFFER_LIST_INFO(NetBufferList, Ieee8021QNetBufferListInfo) = NULL;
         NET_BUFFER_LIST_INFO(NetBufferList, NetBufferListHashInfo) = NULL;
         NET_BUFFER_LIST_INFO(NetBufferList, NetBufferListHashValue) = NULL;
+        NET_BUFFER_LIST_INFO(NetBufferList, TcpRecvSegCoalesceInfo) = NULL;
+        NET_BUFFER_LIST_INFO(NetBufferList, RscTcpTimestampDelta) = NULL;
 
         NetBuffer = NET_BUFFER_LIST_FIRST_NB(NetBufferList);
         NET_BUFFER_FIRST_MDL(NetBuffer) = Mdl;
@@ -262,8 +264,6 @@ __ReceiverReceivePacket(
     PNET_BUFFER_LIST                            NetBufferList;
     NDIS_TCP_IP_CHECKSUM_NET_BUFFER_LIST_INFO   csumInfo;
 
-    UNREFERENCED_PARAMETER(MaximumSegmentSize);
-
     NetBufferList = __ReceiverAllocateNetBufferList(Receiver,
                                                     Mdl,
                                                     Offset,
@@ -285,6 +285,44 @@ __ReceiverReceivePacket(
 
     csumInfo.Receive.UdpChecksumSucceeded = Flags.UdpChecksumSucceeded;
     csumInfo.Receive.UdpChecksumFailed = Flags.UdpChecksumFailed;
+
+    // XENVIF only passes up a TCP packet larger than its MSS if large
+    // receive offload is enabled (i.e. RSC is enabled for that IP version)
+    // and the packet satisfies the RSC coalescing rules. Such packets must
+    // be indicated as coalesced segments.
+    if (MaximumSegmentSize != 0 &&
+        Info->TcpHeader.Length != 0 &&
+        Length > Info->Length) {
+        ULONG   PayloadLength = Length - Info->Length;
+        ULONG   SegmentCount;
+
+        SegmentCount = (PayloadLength + MaximumSegmentSize - 1) / MaximumSegmentSize;
+
+        if (SegmentCount > 1) {
+            NET_BUFFER_LIST_COALESCED_SEG_COUNT(NetBufferList) = (USHORT)SegmentCount;
+            NET_BUFFER_LIST_DUP_ACK_COUNT(NetBufferList) = 0;
+            // All segments of a GSO packet carry the same timestamp so
+            // RscTcpTimestampDelta remains zero.
+
+            // "Indicating Coalesced Segments": the miniport must always set
+            // IpChecksumSucceeded/TcpChecksumSucceeded on a coalesced
+            // segment, and must set *ChecksumValueInvalid for any checksum
+            // it did not recompute. XENVIF only passes up large packets
+            // marked data_validated by the backend, always recomputes the
+            // IPv4 header checksum of such packets, and only recomputes the
+            // TCP checksum if NeedChecksumValue is set.
+            csumInfo.Receive.TcpChecksumSucceeded = 1;
+            csumInfo.Receive.TcpChecksumFailed = 0;
+            if (!Receiver->OffloadOptions.NeedChecksumValue)
+                csumInfo.Receive.TcpChecksumValueInvalid = 1;
+
+            if (((PNET_BUFFER_LIST_RESERVED)
+                 NET_BUFFER_LIST_MINIPORT_RESERVED(NetBufferList))->EtherType == ETHERTYPE_IPV4) {
+                csumInfo.Receive.IpChecksumSucceeded = 1;
+                csumInfo.Receive.IpChecksumFailed = 0;
+            }
+        }
+    }
 
     NET_BUFFER_LIST_INFO(NetBufferList, TcpIpChecksumNetBufferListInfo) = (PVOID)(ULONG_PTR)csumInfo.Value;
 
