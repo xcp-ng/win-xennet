@@ -154,6 +154,7 @@ static NDIS_OID XennetSupportedOids[] =
     OID_802_3_XMIT_MORE_COLLISIONS,
     OID_OFFLOAD_ENCAPSULATION,
     OID_TCP_OFFLOAD_PARAMETERS,
+    OID_TCP_RSC_STATISTICS,
     OID_PM_CURRENT_CAPABILITIES,
     OID_PNP_QUERY_POWER,
     OID_PNP_SET_POWER,
@@ -2749,6 +2750,18 @@ AdapterQueryInformation(
                                         (PNDIS_RECEIVE_HASH_PARAMETERS)Buffer,
                                         BufferLength,
                                         &BytesWritten);
+        break;
+
+    case OID_TCP_RSC_STATISTICS:
+        BytesNeeded = NDIS_SIZEOF_RSC_STATISTICS_REVISION_1;
+        if (BufferLength >= BytesNeeded) {
+            ReceiverQueryRscStatistics(Adapter->Receiver,
+                                       (PNDIS_RSC_STATISTICS_INFO)Buffer);
+            BytesWritten = BytesNeeded;
+            ndisStatus = NDIS_STATUS_SUCCESS;
+        } else {
+            ndisStatus = NDIS_STATUS_BUFFER_TOO_SHORT;
+        }
         break;
 
     case OID_IP4_OFFLOAD_STATS:

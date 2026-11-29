@@ -59,6 +59,9 @@ struct _XENNET_RECEIVER {
     LONG                        Indicated;
     LONG                        Returned;
     XENVIF_VIF_OFFLOAD_OPTIONS  OffloadOptions;
+    LONG64                      RscCoalescedPkts;
+    LONG64                      RscCoalescedOctets;
+    LONG64                      RscCoalesceEvents;
 };
 
 #define RECEIVER_POOL_TAG       'RteN'
@@ -321,6 +324,10 @@ __ReceiverReceivePacket(
                 csumInfo.Receive.IpChecksumSucceeded = 1;
                 csumInfo.Receive.IpChecksumFailed = 0;
             }
+
+            (VOID) InterlockedAdd64(&Receiver->RscCoalescedPkts, SegmentCount);
+            (VOID) InterlockedAdd64(&Receiver->RscCoalescedOctets, PayloadLength);
+            (VOID) InterlockedIncrement64(&Receiver->RscCoalesceEvents);
         }
     }
 
@@ -750,6 +757,25 @@ ReceiverOffloadOptions(
     )
 {
     return &Receiver->OffloadOptions;
+}
+
+VOID
+ReceiverQueryRscStatistics(
+    _In_ PXENNET_RECEIVER           Receiver,
+    _Out_ PNDIS_RSC_STATISTICS_INFO Statistics
+    )
+{
+    RtlZeroMemory(Statistics, sizeof (NDIS_RSC_STATISTICS_INFO));
+
+    Statistics->Header.Type = NDIS_OBJECT_TYPE_DEFAULT;
+    Statistics->Header.Revision = NDIS_RSC_STATISTICS_REVISION_1;
+    Statistics->Header.Size = NDIS_SIZEOF_RSC_STATISTICS_REVISION_1;
+
+    Statistics->CoalescedPkts = (ULONG64)ReadNoFence64(&Receiver->RscCoalescedPkts);
+    Statistics->CoalescedOctets = (ULONG64)ReadNoFence64(&Receiver->RscCoalescedOctets);
+    Statistics->CoalesceEvents = (ULONG64)ReadNoFence64(&Receiver->RscCoalesceEvents);
+    // Coalescing is never abandoned part way through a packet
+    Statistics->Aborts = 0;
 }
 
 VOID
