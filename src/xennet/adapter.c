@@ -307,6 +307,16 @@ DisplayOffload(
              Offload->LsoV2.IPv6.MaxOffLoadSize);
     else
         Trace("LsoV2.IPv6 OFF\n");
+
+    if (Offload->Rsc.IPv4.Enabled)
+        Trace("Rsc.IPv4 ON\n");
+    else
+        Trace("Rsc.IPv4 OFF\n");
+
+    if (Offload->Rsc.IPv6.Enabled)
+        Trace("Rsc.IPv6 ON\n");
+    else
+        Trace("Rsc.IPv6 OFF\n");
 }
 
 #define DISPLAY_OFFLOAD(_Offload) \
@@ -366,6 +376,11 @@ AdapterIndicateOffloadChanged(
     if (RxOptions->OffloadIpVersion6UdpChecksum) {
         Current.Checksum.IPv6Receive.UdpChecksum = 1;
     }
+
+    if (RxOptions->OffloadIpVersion4LargePacket)
+        Current.Rsc.IPv4.Enabled = TRUE;
+    if (RxOptions->OffloadIpVersion6LargePacket)
+        Current.Rsc.IPv6.Enabled = TRUE;
 
     XENVIF_VIF(ReceiverSetOffloadOptions,
                &Adapter->VifInterface,
@@ -657,6 +672,17 @@ AdapterGetTcpOffloadParameters(
     if (!NO_CHANGE(Offload->IPsecV2IPv4))
         goto invalid_parameter;
 
+    if (Offload->Header.Revision >= NDIS_OFFLOAD_PARAMETERS_REVISION_3) {
+        if (Offload->RscIPv4 != NDIS_OFFLOAD_PARAMETERS_NO_CHANGE &&
+            Offload->RscIPv4 != NDIS_OFFLOAD_PARAMETERS_RSC_DISABLED &&
+            Offload->RscIPv4 != NDIS_OFFLOAD_PARAMETERS_RSC_ENABLED)
+            goto invalid_parameter;
+        if (Offload->RscIPv6 != NDIS_OFFLOAD_PARAMETERS_NO_CHANGE &&
+            Offload->RscIPv6 != NDIS_OFFLOAD_PARAMETERS_RSC_DISABLED &&
+            Offload->RscIPv6 != NDIS_OFFLOAD_PARAMETERS_RSC_ENABLED)
+            goto invalid_parameter;
+    }
+
     Changed = FALSE;
     TxOptions = TransmitterOffloadOptions(Adapter->Transmitter);
     RxOptions = ReceiverOffloadOptions(Adapter->Receiver);
@@ -684,6 +710,18 @@ AdapterGetTcpOffloadParameters(
     Changed |= CHANGE(RxOptions->OffloadIpVersion4UdpChecksum, RX_ENABLED(Offload->UDPIPv4Checksum));
     Changed |= CHANGE(RxOptions->OffloadIpVersion6TcpChecksum, RX_ENABLED(Offload->TCPIPv6Checksum));
     Changed |= CHANGE(RxOptions->OffloadIpVersion6UdpChecksum, RX_ENABLED(Offload->UDPIPv6Checksum));
+
+    if (Offload->Header.Revision >= NDIS_OFFLOAD_PARAMETERS_REVISION_3) {
+        if (Offload->RscIPv4 == NDIS_OFFLOAD_PARAMETERS_RSC_ENABLED)
+            Changed |= CHANGE(RxOptions->OffloadIpVersion4LargePacket, 1);
+        else if (Offload->RscIPv4 == NDIS_OFFLOAD_PARAMETERS_RSC_DISABLED)
+            Changed |= CHANGE(RxOptions->OffloadIpVersion4LargePacket, 0);
+
+        if (Offload->RscIPv6 == NDIS_OFFLOAD_PARAMETERS_RSC_ENABLED)
+            Changed |= CHANGE(RxOptions->OffloadIpVersion6LargePacket, 1);
+        else if (Offload->RscIPv6 == NDIS_OFFLOAD_PARAMETERS_RSC_DISABLED)
+            Changed |= CHANGE(RxOptions->OffloadIpVersion6LargePacket, 0);
+    }
 
     AdapterIndicateOffloadChanged(Adapter);
     return NDIS_STATUS_SUCCESS;
@@ -3273,6 +3311,9 @@ AdapterSetOffloadAttributes(
         Supported.LsoV2.IPv6.TcpOptionsSupported = 1;
     }
 
+    Supported.Rsc.IPv4.Enabled = TRUE;
+    Supported.Rsc.IPv6.Enabled = TRUE;
+
     DISPLAY_OFFLOAD(Supported);
 
     Default = Supported;
@@ -3316,6 +3357,12 @@ AdapterSetOffloadAttributes(
         Default.LsoV2.IPv6.MaxOffLoadSize = 0;
         Default.LsoV2.IPv6.MinSegmentCount = 0;
     }
+
+    if (!(Adapter->Properties.rscv4))
+        Default.Rsc.IPv4.Enabled = FALSE;
+
+    if (!(Adapter->Properties.rscv6))
+        Default.Rsc.IPv6.Enabled = FALSE;
 
     DISPLAY_OFFLOAD(Default);
 
